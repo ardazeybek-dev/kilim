@@ -48,7 +48,7 @@ h1 {
 }
 .links a:hover { border-color: var(--accent); }
 
-main { display: grid; gap: 22px; padding-top: 28px; padding-bottom: 40px; }
+main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; padding-top: 28px; padding-bottom: 40px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; }
 h2 { margin: 0 0 8px; font-size: 18px; }
 .hint { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
