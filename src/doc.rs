@@ -229,7 +229,10 @@ impl Doc {
         }
     }
 
-    /// Core of RGA. Assumes `op` is new and its dependency is present.
+    /// Core of RGA. Assumes `op` is new and its dependency was applied.
+    ///
+    /// A broken peer can name a deletion as the origin or target. Such an
+    /// operation changes nothing but still counts as seen, so replicas agree.
     fn integrate(&mut self, op: Op) -> Option<Patch> {
         self.lamport = self.lamport.max(op.lamport());
         let patch = match op.clone() {
@@ -245,31 +248,31 @@ impl Doc {
                     ch,
                     deleted: false,
                 };
-                let mut i = match origin {
-                    None => 0,
-                    Some(o) => self.position(o).expect("origin is present") + 1,
+                let start = match origin {
+                    None => Some(0),
+                    Some(o) => self.position(o).map(|at| at + 1),
                 };
                 // Concurrent inserts after the same origin: the newer one (higher
                 // lamport, then higher site) goes first. Everything inserted after
                 // a skipped item has an even higher lamport, so its whole subtree
                 // is skipped too — every replica computes the same position.
-                while i < self.items.len() && self.items[i].key() > item.key() {
-                    i += 1;
-                }
-                let index = self.items[..i].iter().filter(|it| !it.deleted).count();
-                self.items.insert(i, item);
-                Some(Patch::Insert { index, ch })
+                start.map(|mut i| {
+                    while i < self.items.len() && self.items[i].key() > item.key() {
+                        i += 1;
+                    }
+                    let index = self.items[..i].iter().filter(|it| !it.deleted).count();
+                    self.items.insert(i, item);
+                    Patch::Insert { index, ch }
+                })
             }
-            Op::Delete { target, .. } => {
-                let i = self.position(target).expect("target is present");
-                if self.items[i].deleted {
-                    None // concurrent delete of the same char
-                } else {
+            Op::Delete { target, .. } => match self.position(target) {
+                Some(i) if !self.items[i].deleted => {
                     self.items[i].deleted = true;
                     let index = self.items[..i].iter().filter(|it| !it.deleted).count();
                     Some(Patch::Delete { index })
                 }
-            }
+                _ => None, // concurrent delete of the same char
+            },
         };
         self.mark_seen(op.id());
         self.log.push(op);
