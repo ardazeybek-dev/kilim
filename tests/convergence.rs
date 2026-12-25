@@ -94,6 +94,24 @@ fn offline_replica_catches_up_with_version_vector() {
 }
 
 #[test]
+fn a_replica_restored_from_its_own_history_can_keep_editing() {
+    let mut before = Doc::new(1);
+    before.insert(0, "hello");
+    before.delete(0, 1);
+    let history = before.ops_since(&Default::default());
+
+    // The same replica starts again, e.g. after a page reload.
+    let mut restored = Doc::new(1);
+    restored.apply_all(history);
+    assert_eq!(restored.text(), "ello");
+
+    let ops = restored.insert(0, "j");
+    assert_eq!(restored.text(), "jello");
+    before.apply_all(ops);
+    assert_eq!(before.text(), "jello");
+}
+
+#[test]
 fn patches_describe_visible_changes() {
     let mut a = Doc::new(1);
     let mut b = Doc::new(2);

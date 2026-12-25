@@ -144,6 +144,11 @@ impl Doc {
     /// buffered operations that became ready).
     pub fn apply(&mut self, op: Op) -> Vec<Patch> {
         let mut patches = Vec::new();
+        // Our own history coming back, e.g. after a restart: continue numbering
+        // after it, or the next edit would reuse an id and be dropped as a duplicate.
+        if op.id().site == self.site {
+            self.seq = self.seq.max(op.id().seq);
+        }
         if self.seen.contains(&op.id()) {
             return patches;
         }
