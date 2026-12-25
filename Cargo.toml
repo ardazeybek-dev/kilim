@@ -1,6 +1,6 @@
 [package]
 name = "kilim"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version = "1.74"
 description = "A tiny sequence CRDT (RGA) for conflict-free collaborative text editing, with first-class WebAssembly bindings."

@@ -1,0 +1,35 @@
+name: npm publish
+
+# Publishes with npm trusted publishing: npm accepts this workflow itself, so there is
+# no token to store and no 2FA code to type. Runs when a release is published, or by hand.
+#
+# Set up once on npmjs.com: package > Settings > Trusted publishing > GitHub Actions,
+# user "ardazeybek-dev", repository "kilim", workflow "publish.yml", allow "npm publish".
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: cargo test
+      - run: wasm-pack build --release --target web --scope ardazeybek-dev
+      - run: npm publish ./pkg --access public
